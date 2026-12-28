@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pantry</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pantry">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="title">Inventory</h1>
+  <button id="account" aria-label="Settings">⚙︎</button>
+</header>
+<p id="notice"></p>
+<div class="searchbar"><input type="search" id="search" placeholder="Search inventory" aria-label="Search inventory"></div>
+<main id="view"></main>
+<div class="fabs">
+  <button id="scan">Scan</button>
+  <button id="add" class="primary">Add</button>
+</div>
+<nav>
+  <button data-tab="pantry">Inventory</button>
+  <button data-tab="shop">Shopping</button>
+  <button data-tab="plan">Meals</button>
+  <button data-tab="recipes">Recipes</button>
+</nav>
+<dialog id="dialog"></dialog>
+<dialog id="scanner">
+  <h2>Scan a barcode</h2>
+  <p id="scan-msg"></p>
+  <video id="video" playsinline muted></video>
+  <label class="filebtn">Take a photo instead<input id="scan-photo" type="file" accept="image/*" capture="environment"></label>
+  <div class="row"><input id="scan-code" inputmode="numeric" placeholder="Or type the number" aria-label="Barcode number"><button id="scan-type">Look up</button></div>
+  <button id="scan-cancel" class="wide">Cancel</button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="vendor/zxing.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

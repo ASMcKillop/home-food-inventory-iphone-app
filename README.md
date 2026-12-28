@@ -1,1 +1,32 @@
 # home-food-inventory-iphone-app
+
+Pantry, the app in this repository.
+
+Home inventory, shopping list, recipes and meal plan for two iPhones.
+
+## Set up (once)
+
+### 1. Database (Supabase, free plan)
+1. Create an account and a project at supabase.com.
+2. SQL Editor: paste all of `supabase.sql` and run it.
+3. Authentication -> Users -> Add user: one email and password for the household, with "Auto Confirm" on.
+4. Authentication -> Sign In / Providers: turn **off** "Allow new users to sign up".
+5. Copy the Project URL and the anon (publishable) key into `config.js`.
+   Never put the `service_role` or secret key there.
+
+### 2. Hosting
+Any static host with HTTPS works. With GitHub Pages: put this folder in a repository,
+then Settings -> Pages -> Deploy from a branch -> `main`, `/ (root)`.
+On the free GitHub plan the repository must be public. That exposes the code,
+not your data.
+
+### 3. Both phones
+Open the address in **Safari**, tap Share -> **Add to Home Screen**, open the new icon,
+then sign in with the household account.
+
+## Good to know
+- Without step 1, the app works on one device only. What you enter there is uploaded at first sign-in.
+- If both of you edit the *same item* while one is offline, the later sync wins.
+- Free Supabase projects pause after a period with no use; resume them from the dashboard.
+- Settings (gear) -> Download a backup now and then.
+- Run the tests with `npm test`.
