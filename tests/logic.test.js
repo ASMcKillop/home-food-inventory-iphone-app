@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseIngredient, shoppingNeeds, deductions, normName, addDays } from '../logic.js';
+import { parseIngredient, shoppingNeeds, deductions, normName, addDays, foodEmoji } from '../logic.js';
 
 test('parses ingredient lines', () => {
   assert.deepEqual(parseIngredient('2 cups flour'), { qty: 2, unit: 'cup', name: 'flour' });
@@ -40,3 +40,11 @@ test('cooking uses the soonest-expiring stock and reports unit mismatches', () =
 });
 
 test('dates roll over months', () => assert.equal(addDays('2026-12-30', 3), '2027-01-02'));
+
+test('food pictures', () => {
+  assert.equal(foodEmoji('Eggs'), '🥚');
+  assert.equal(foodEmoji('Peanut butter'), '🥜');
+  assert.equal(foodEmoji('Tomatoes'), '🍅');
+  assert.equal(foodEmoji('Steak'), '🥩');
+  assert.equal(foodEmoji('dish soap'), '🛒');
+});

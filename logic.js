@@ -53,6 +53,19 @@ export function formatAmount(qty, unit) {
   return unit ? `${round(qty)} ${unit}` : String(round(qty));
 }
 
+// A small picture for a food, guessed from its name. First match wins, so specific words come first.
+const PICTURES = [
+  ['pancake|waffle', '🥞'], ['pizza', '🍕'], ['burger', '🍔'], ['taco|burrito', '🌮'], ['soup|stew|chili|broth|stock', '🍲'], ['salad|lettuce|spinach|kale|greens', '🥗'],
+  ['pasta|spaghetti|macaroni|noodle|lasagn', '🍝'], ['ice cream', '🍨'], ['peanut|almond|cashew|walnut|nut', '🥜'], ['egg', '🥚'], ['butter', '🧈'], ['cheese', '🧀'], ['milk|cream|yogh?urt', '🥛'],
+  ['chicken|turkey', '🍗'], ['bacon', '🥓'], ['beef|steak|pork|ham|sausage', '🥩'], ['fish|salmon|tuna', '🐟'], ['shrimp|prawn', '🍤'],
+  ['bread|bagel|loaf|bun', '🍞'], ['flour|oat|cereal|granola', '🌾'], ['rice', '🍚'], ['apple', '🍎'], ['banana', '🍌'], ['lemon|lime', '🍋'], ['orange', '🍊'], ['berry|berries', '🍓'], ['grape', '🍇'],
+  ['tomato', '🍅'], ['potato', '🥔'], ['carrot', '🥕'], ['onion', '🧅'], ['garlic', '🧄'], ['pepper', '🫑'], ['corn', '🌽'], ['broccoli', '🥦'], ['mushroom', '🍄'], ['avocado', '🥑'], ['cucumber|pickle', '🥒'], ['bean|lentil', '🫘'],
+  ['coffee', '☕'], ['tea', '🍵'], ['juice', '🧃'], ['wine', '🍷'], ['beer', '🍺'], ['water|soda|pop', '🥤'], ['salt|spice|seasoning', '🧂'], ['oil|vinegar|sauce', '🫙'], ['sugar|honey|syrup|jam', '🍯'],
+  ['chocolate|candy', '🍫'], ['cookie|biscuit|cracker', '🍪'], ['cake|muffin', '🧁'],
+].map(([words, picture]) => [new RegExp(`\\b(${words})(es|s)?\\b`, 'i'), picture]);
+
+export const foodEmoji = (name, fallback = '🛒') => PICTURES.find(([re]) => re.test(name || ''))?.[1] ?? fallback;
+
 export function isoDate(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;

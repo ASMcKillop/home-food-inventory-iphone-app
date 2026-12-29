@@ -6,7 +6,8 @@
 <title>Pantry</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pantry">
-<meta name="theme-color" content="#2f6b4f">
+<meta name="theme-color" content="#faf6ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111411" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="style.css">
@@ -24,10 +25,10 @@
   <button id="add" class="primary">Add</button>
 </div>
 <nav>
-  <button data-tab="pantry">Inventory</button>
-  <button data-tab="shop">Shopping</button>
-  <button data-tab="plan">Meals</button>
-  <button data-tab="recipes">Recipes</button>
+  <button data-tab="pantry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1.2 10a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 9l2-5M15.5 9l-2-5M3.5 9h17"/></svg>Inventory</button>
+  <button data-tab="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>Shopping</button>
+  <button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Meals</button>
+  <button data-tab="recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 4.8 7 4.5 4 5v13.5c3-.5 6-.2 8 1.5 2-1.7 5-2 8-1.5V5c-3-.5-6-.2-8 1.5zM12 6.5V20"/></svg>Recipes</button>
 </nav>
 <dialog id="dialog"></dialog>
 <dialog id="scanner">

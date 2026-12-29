@@ -249,8 +249,10 @@ async function scan() {
 
 // ---------- screens ----------
 const row = (main, sub, onclick, ...side) => h('li', {},
-  h('button', { class: 'main', onclick }, h('strong', {}, main), sub ? h('small', {}, sub) : null), side);
-const empty = (text) => h('p', { class: 'empty' }, text);
+  h('button', { class: 'main', onclick },
+    h('span', { class: 'pic', 'aria-hidden': 'true' }, L.foodEmoji(main, tab === 'plan' || tab === 'recipes' ? '🍽️' : '🛒')),
+    h('span', { class: 'text' }, h('strong', {}, main), sub ? h('small', {}, sub) : null)), side);
+const empty = (picture, text) => h('div', { class: 'empty' }, h('span', { 'aria-hidden': 'true' }, picture), h('p', {}, text));
 
 function pantryView() {
   const today = L.isoDate();
@@ -268,10 +270,10 @@ function pantryView() {
   };
   const groups = LOCATIONS.map((loc) => {
     const inLoc = items.filter((i) => i.location === loc);
-    return inLoc.length ? [h('h2', {}, loc), h('ul', {}, inLoc.map(line))] : null;
+    return inLoc.length ? [h('h2', {}, `${{ Fridge: '❄️', Freezer: '🧊', Pantry: '🥫' }[loc]} ${loc}`), h('ul', {}, inLoc.map(line))] : null;
   });
   return [
-    items.length ? groups : empty(search ? 'Nothing matches.' : 'Nothing here yet. Scan something or tap Add.'),
+    items.length ? groups : empty(search ? '🔍' : '🧺', search ? 'Nothing matches.' : 'Nothing here yet. Scan something or tap Add.'),
   ];
 }
 
@@ -285,7 +287,7 @@ function shopView() {
   };
   const done = items.filter((i) => i.done);
   return [
-    items.length ? h('ul', {}, [...items.filter((i) => !i.done), ...done].map(line)) : empty('Your list is empty.'),
+    items.length ? h('ul', {}, [...items.filter((i) => !i.done), ...done].map(line)) : empty('📝', 'Your list is empty.'),
     done.length ? h('button', { class: 'wide primary', onclick: () => putAway(done) }, `Put ${done.length} bought into inventory`) : null,
   ];
 }
@@ -316,7 +318,7 @@ function planView() {
   return [
     h('button', { class: 'wide primary', onclick: () => addWeek(days) }, "Add this week's missing ingredients to list"),
     days.map((d) => [
-      h('h2', {}, dayName(d), h('button', { class: 'chip', onclick: () => planForm(d), 'aria-label': `Plan a meal for ${dayName(d)}` }, '+ Meal')),
+      h('h2', { class: d === today ? 'today' : '' }, d === today ? `Today · ${dayName(d)}` : dayName(d), h('button', { class: 'chip', onclick: () => planForm(d), 'aria-label': `Plan a meal for ${dayName(d)}` }, '+ Meal')),
       h('ul', {}, plans.filter((p) => p.date === d).map((p) => {
         const recipe = p.recipeId ? store.get(p.recipeId) : null;
         const li = row(recipe?.name || p.text || 'Deleted recipe', p.cooked ? 'cooked' : '', recipe ? () => showRecipe(recipe) : () => {},
@@ -368,7 +370,7 @@ function recipesView() {
     h('button', { class: 'wide', onclick: () => importForm() }, 'Import from a link'),
     recipes.length
       ? h('ul', {}, recipes.map((r) => row(r.name, `${r.ingredients.length} ingredients`, () => showRecipe(r))))
-      : empty('No recipes yet. Import one, or tap Add to type it.'),
+      : empty('📖', 'No recipes yet. Import one, or tap Add to type it.'),
   ];
 }
 
