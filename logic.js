@@ -34,7 +34,7 @@ function parseQty(s) {
 
 // "2 cups flour" -> {qty: 2, unit: 'cup', name: 'flour'}; "salt" -> {qty: null, unit: '', name: 'salt'}
 export function parseIngredient(line) {
-  const words = String(line).trim().replace(/^[-*•]\s*/, '').replace(/^(\d*\.?\d+)([a-zA-Z]+)\b/, '$1 $2').split(/\s+/);
+  const words = String(line).trim().replace(/^[-*•]\s*/, '').replace(/^\d+\s*(?:-|–|to)\s*(\d+)(?=\s+[a-zA-Z])/, '$1').replace(/^(\d*\.?\d+)([a-zA-Z]+)\b/, '$1 $2').split(/\s+/);
   let qty = null;
   let unit = '';
   if (words.length > 1 && parseQty(words[0]) !== null) {

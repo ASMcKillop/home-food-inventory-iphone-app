@@ -143,6 +143,15 @@ export async function signIn(email, password) {
   await sync();
 }
 
+export async function importRecipe(url) {
+  if (!client || !status.signedIn) throw new Error('Sign in first to import from a link.');
+  const { data, error } = await client.functions.invoke('import-recipe', { body: { url } });
+  if (!error) return data;
+  const body = await error.context?.json?.().catch(() => null);
+  if (error.context?.status === 404) throw new Error('Link import is not set up in Supabase yet.');
+  throw new Error(body?.error || 'Could not reach the import helper. Check your connection.');
+}
+
 export async function signOut() {
   await sync();
   if (Object.keys(dirty).length) throw new Error('Some changes have not synced yet. Connect to the internet first.');

@@ -24,6 +24,12 @@ not your data.
 Open the address in **Safari**, tap Share -> **Add to Home Screen**, open the new icon,
 then sign in with the household account.
 
+### Recipe import from a link (optional)
+In Supabase: Edge Functions -> Deploy a new function -> Via Editor. Name it `import-recipe`,
+replace the sample code with `supabase/functions/import-recipe/index.ts`, and deploy.
+Then in the function's settings turn **off** "Verify JWT with legacy secret"
+(the function checks the sign-in itself).
+
 ## Good to know
 - Without step 1, the app works on one device only. What you enter there is uploaded at first sign-in.
 - If both of you edit the *same item* while one is offline, the later sync wins.

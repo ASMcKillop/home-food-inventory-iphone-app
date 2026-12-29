@@ -101,17 +101,36 @@ function shopForm(item = {}) {
 }
 
 function recipeForm(recipe = {}) {
-  const lines = (recipe.ingredients || []).map((i) => [i.qty == null ? '' : L.round(i.qty), i.unit, i.name].filter((x) => x !== '').join(' ')).join('\n');
-  openForm(recipe.id ? 'Edit recipe' : 'New recipe', [
+  const lines = recipe.lines?.join('\n') ?? (recipe.ingredients || []).map((i) => [i.qty == null ? '' : L.round(i.qty), i.unit, i.name].filter((x) => x !== '').join(' ')).join('\n');
+  openForm(recipe.id ? 'Edit recipe' : recipe.source ? 'Check and save' : 'New recipe', [
     field('Name', input('name', recipe.name, { required: true })),
     field('Ingredients, one per line', h('textarea', { name: 'ingredients', rows: 7, placeholder: '2 cups flour\n1 lb ground beef\nsalt' }, lines)),
     field('Steps', h('textarea', { name: 'steps', rows: 6 }, recipe.steps || '')),
   ], (v) => {
     const ingredients = v.ingredients.split('\n').map(L.parseIngredient).filter((i) => i.name);
     if (!v.name.trim()) return;
-    const data = { name: v.name.trim(), ingredients, steps: v.steps };
+    const data = { name: v.name.trim(), ingredients, steps: v.steps, source: recipe.source || '' };
     store.save('recipe', recipe.id ? { id: recipe.id, ...data } : data);
   }, [deleteButton(recipe.id)]);
+}
+
+function importForm(link = '') {
+  openForm('Import from a link', [
+    field('Recipe page address', input('url', link, { type: 'url', required: true, placeholder: 'https://…' })),
+  ], async (v) => {
+    const url = v.url.trim();
+    toast('Reading the recipe…');
+    try {
+      const r = await store.importRecipe(url);
+      $('#toast').hidden = true;
+      // Don't replace a form opened while waiting.
+      if ($('#dialog').open) return toast('Close this, then import the link again.');
+      recipeForm({ name: r.name, lines: r.ingredients, steps: r.steps, source: url });
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+  $('#dialog button.primary').textContent = 'Import';
 }
 
 function planForm(date) {
@@ -335,6 +354,7 @@ function showRecipe(r) {
     h('h2', {}, r.name),
     h('ul', { class: 'plain' }, r.ingredients.map((i) => h('li', {}, `${L.formatAmount(i.qty, i.unit)} ${i.name}`.trim()))),
     h('p', { class: 'steps' }, r.steps || ''),
+    /^https?:\/\//i.test(r.source || '') ? h('p', {}, h('a', { href: r.source, target: '_blank', rel: 'noopener' }, 'Original page')) : null,
     h('div', { class: 'actions' },
       h('button', { onclick: () => { dlg.close(); recipeForm(r); } }, 'Edit'),
       h('span', { class: 'spacer' }),
@@ -344,9 +364,12 @@ function showRecipe(r) {
 
 function recipesView() {
   const recipes = store.list('recipe').sort(byName);
-  return recipes.length
-    ? h('ul', {}, recipes.map((r) => row(r.name, `${r.ingredients.length} ingredients`, () => showRecipe(r))))
-    : empty('No recipes yet. Tap Add to type your first one.');
+  return [
+    h('button', { class: 'wide', onclick: () => importForm() }, 'Import from a link'),
+    recipes.length
+      ? h('ul', {}, recipes.map((r) => row(r.name, `${r.ingredients.length} ingredients`, () => showRecipe(r))))
+      : empty('No recipes yet. Import one, or tap Add to type it.'),
+  ];
 }
 
 function signInView() {
