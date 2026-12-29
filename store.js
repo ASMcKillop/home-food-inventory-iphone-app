@@ -145,7 +145,7 @@ export async function signIn(email, password) {
 
 export async function importRecipe(url) {
   if (!client || !status.signedIn) throw new Error('Sign in first to import from a link.');
-  const { data, error } = await client.functions.invoke('import-recipe', { body: { url } });
+  const { data, error } = await client.functions.invoke('Import-Recipe', { body: { url } });
   if (!error) return data;
   const body = await error.context?.json?.().catch(() => null);
   if (error.context?.status === 404) throw new Error('Link import is not set up in Supabase yet.');

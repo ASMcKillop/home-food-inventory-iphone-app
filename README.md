@@ -25,7 +25,7 @@ Open the address in **Safari**, tap Share -> **Add to Home Screen**, open the ne
 then sign in with the household account.
 
 ### Recipe import from a link (optional)
-In Supabase: Edge Functions -> Deploy a new function -> Via Editor. Name it `import-recipe`,
+In Supabase: Edge Functions -> Deploy a new function -> Via Editor. Name it `Import-Recipe` (capitals matter),
 replace the sample code with `supabase/functions/import-recipe/index.ts`, and deploy.
 Then in the function's settings turn **off** "Verify JWT with legacy secret"
 (the function checks the sign-in itself).
