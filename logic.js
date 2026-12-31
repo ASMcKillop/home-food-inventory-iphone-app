@@ -66,6 +66,32 @@ const PICTURES = [
 
 export const foodEmoji = (name, fallback = '🛒') => PICTURES.find(([re]) => re.test(name || ''))?.[1] ?? fallback;
 
+export const splitKeywords = (text) => String(text || '').split(',').map((w) => w.trim()).filter(Boolean);
+
+const wordPattern = (w) => {
+  const stem = normName(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z])${stem.replace(/y$/, '(y|ie)')}(es|s)?($|[^a-z])`, 'i');
+};
+
+// Keywords are looked for in the recipe's name and ingredients.
+export function matchesKeywords(recipe, words, mode = 'all') {
+  if (!words.length) return true;
+  const text = [recipe.name, ...recipe.ingredients].join(' \n ');
+  return words[mode === 'any' ? 'some' : 'every']((w) => wordPattern(w).test(text));
+}
+
+// Links most likely to be matching recipes are tried first.
+export function rankLinks(links, words) {
+  const score = (link) => {
+    const path = decodeURI(new URL(link).pathname).toLowerCase().replace(/[-_/]+/g, ' ');
+    return words.filter((w) => wordPattern(w).test(path)).length * 4 + (/recipe/.test(path) ? 2 : 0) + (path.trim().split(' ').length >= 3 ? 1 : 0);
+  };
+  return links.map((link, i) => [score(link), i, link]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[2]);
+}
+
+// The same page written slightly differently counts as one.
+export const pageKey = (url) => String(url || '').split('#')[0].replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+
 export function isoDate(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;

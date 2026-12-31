@@ -133,6 +133,98 @@ function importForm(link = '') {
   $('#dialog button.primary').textContent = 'Import';
 }
 
+function findForm() {
+  const dlg = $('#dialog');
+  const status = h('p', { class: 'status', role: 'status' });
+  const results = h('ul', {});
+  const found = [];
+  let stop = false;
+  const go = h('button', { class: 'primary' }, 'Search');
+  const saveButton = h('button', {
+    type: 'button', class: 'wide primary', hidden: true,
+    onclick: () => {
+      const picked = found.filter((f) => f.box.checked);
+      for (const { recipe, source } of picked) {
+        store.save('recipe', { name: recipe.name, ingredients: recipe.ingredients.map(L.parseIngredient).filter((i) => i.name), steps: recipe.steps, source });
+      }
+      dlg.close();
+      toast(`Saved ${picked.length} recipe(s)`);
+    },
+  });
+  const count = () => {
+    const n = found.filter((f) => f.box.checked).length;
+    saveButton.hidden = !found.length;
+    saveButton.disabled = !n;
+    saveButton.textContent = `Save ${n} recipe(s)`;
+  };
+
+  async function search(v) {
+    stop = false;
+    found.length = 0;
+    results.replaceChildren();
+    count();
+    const words = L.splitKeywords(v.words);
+    const wanted = Math.min(20, Math.max(1, Number(v.count) || 5));
+    const stopped = () => stop || !dlg.open || !form.isConnected;
+    const start = v.url.trim();
+    status.textContent = 'Reading the list page…';
+    const links = L.rankLinks(await store.recipeLinks(start), words);
+    const saved = new Set(store.list('recipe').map((r) => L.pageKey(r.source)));
+    const queue = links.filter((l) => !saved.has(L.pageKey(l))).slice(0, 60);
+    let checked = 0;
+    let failed = 0;
+    let lastError = '';
+    const worker = async () => {
+      while (queue.length && found.length < wanted && !stopped()) {
+        const source = queue.shift();
+        try {
+          const recipe = await store.importRecipe(source);
+          if (!stopped() && found.length < wanted && L.matchesKeywords(recipe, words, v.mode)) {
+            const box = h('input', { type: 'checkbox', checked: true, onchange: count, 'aria-label': `Save ${recipe.name}` });
+            found.push({ recipe, source, box });
+            results.append(h('li', {}, box, h('span', { class: 'text' }, h('strong', {}, recipe.name), h('small', {}, `${recipe.ingredients.length} ingredients`))));
+            count();
+          }
+        } catch (e) {
+          if (e.message !== 'No recipe found on that page.') { failed++; lastError = e.message; }
+        }
+        checked++;
+        if (!stopped()) status.textContent = `Checked ${checked} page(s), found ${found.length} of ${wanted}…`;
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    const problem = !found.length && failed ? ` ${lastError}` : '';
+    status.textContent = found.length
+      ? `Found ${found.length} of ${wanted} after checking ${checked} page(s).`
+      : `No matching recipes on that page (checked ${checked}).${problem} Try another list page or fewer keywords.`;
+  }
+
+  const form = h('form', {
+    onsubmit: async (e) => {
+      e.preventDefault();
+      if (go.textContent === 'Stop') { stop = true; return; }
+      const values = Object.fromEntries(new FormData(e.target));
+      go.textContent = 'Stop';
+      go.type = 'button';
+      go.onclick = () => { stop = true; status.textContent = 'Stopping…'; };
+      try { await search(values); } catch (err) { status.textContent = err.message; }
+      go.textContent = 'Search';
+      go.onclick = null;
+      go.type = 'submit';
+    },
+  },
+  h('h2', {}, 'Find recipes on a site'),
+  field('A page that lists recipes', input('url', '', { type: 'url', required: true, placeholder: 'https://… search results or category' })),
+  field('Key ingredients or words (optional)', input('words', '', { placeholder: 'chicken, rice' })),
+  h('div', { class: 'row' },
+    field('Recipes must have', select('mode', [['all', 'All of them'], ['any', 'Any of them']], 'all')),
+    field('How many (up to 20)', input('count', 5, { type: 'number', min: '1', max: '20', inputmode: 'numeric' }))),
+  status, results, saveButton,
+  h('div', { class: 'actions' }, h('button', { type: 'button', onclick: () => dlg.close() }, 'Close'), h('span', { class: 'spacer' }), go));
+  dlg.replaceChildren(form);
+  dlg.showModal();
+}
+
 function planForm(date) {
   const recipes = store.list('recipe').sort(byName);
   openForm('Plan a meal', [
@@ -368,6 +460,7 @@ function recipesView() {
   const recipes = store.list('recipe').sort(byName);
   return [
     h('button', { class: 'wide', onclick: () => importForm() }, 'Import from a link'),
+    h('button', { class: 'wide', onclick: findForm }, 'Find recipes on a site'),
     recipes.length
       ? h('ul', {}, recipes.map((r) => row(r.name, `${r.ingredients.length} ingredients`, () => showRecipe(r))))
       : empty('📖', 'No recipes yet. Import one, or tap Add to type it.'),

@@ -30,6 +30,9 @@ replace the sample code with `supabase/functions/import-recipe/index.ts`, and de
 Then in the function's settings turn **off** "Verify JWT with legacy secret"
 (the function checks the sign-in itself).
 
+Recipes -> Find recipes on a site uses the same function: give it a search or category page.
+After changing `index.ts`, paste it into the function again and redeploy.
+
 ## Good to know
 - Without step 1, the app works on one device only. What you enter there is uploaded at first sign-in.
 - If both of you edit the *same item* while one is offline, the later sync wins.

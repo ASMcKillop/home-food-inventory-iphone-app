@@ -51,6 +51,31 @@ export function extractRecipe(html) {
   return null;
 }
 
+// Links on a list page (search results, a category) that might lead to recipes.
+export function extractLinks(html, base) {
+  const site = (u) => u.hostname.replace(/^www\./, '');
+  const home = new URL(base);
+  const found = new Set();
+  const add = (href) => {
+    let url;
+    try { url = new URL(clean(href), home); } catch { return; }
+    url.hash = '';
+    if (!['http:', 'https:'].includes(url.protocol) || site(url) !== site(home)) return;
+    if (url.pathname === '/' || url.pathname === home.pathname) return;
+    if (/\.(jpe?g|png|gif|webp|svg|pdf|css|js|xml|zip)$/i.test(url.pathname)) return;
+    if (/\/(tag|tags|author|about|contact|privacy|terms|login|signin|register|account|cart|shop|search|feed|wp-admin|wp-json)(\/|$)/i.test(url.pathname)) return;
+    found.add(url.href);
+  };
+  // Some list pages name their recipes in structured data; those go first.
+  for (const [, json] of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    for (const [, href] of json.matchAll(/"(?:url|@id)"\s*:\s*("(?:[^"\\]|\\.)*")/g)) {
+      try { add(JSON.parse(href)); } catch { /* skip */ }
+    }
+  }
+  for (const [, quoted, single] of html.matchAll(/<a\s[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) add(quoted ?? single);
+  return [...found].slice(0, 300);
+}
+
 // Only ordinary public web addresses: no IP addresses or internal names.
 export function isPublicUrl(text) {
   let url;
@@ -78,7 +103,7 @@ async function fetchPage(start) {
       html += decoder.decode(chunk, { stream: true });
       if (html.length > 4_000_000) break;
     }
-    return html;
+    return { html, url };
   }
   throw new Error('The link redirected too many times.');
 }
@@ -99,8 +124,10 @@ async function handle(req) {
   if (!who.ok) return reply({ error: 'Please sign in again.' }, 401);
 
   try {
-    const { url } = await req.json();
-    const recipe = extractRecipe(await fetchPage(String(url)));
+    const { url, links } = await req.json();
+    const page = await fetchPage(String(url));
+    if (links) return reply({ links: extractLinks(page.html, page.url) });
+    const recipe = extractRecipe(page.html);
     return recipe ? reply(recipe) : reply({ error: 'No recipe found on that page.' }, 422);
   } catch (e) {
     return reply({ error: e.message || 'Could not read that page.' }, 422);

@@ -143,13 +143,25 @@ export async function signIn(email, password) {
   await sync();
 }
 
-export async function importRecipe(url) {
+export const importRecipe = (url) => helper({ url });
+
+export async function recipeLinks(url) {
+  const data = await helper({ url, links: true }).catch((e) => {
+    // An older helper treats the list page as a single recipe.
+    if (e.message === 'No recipe found on that page.') return {};
+    throw e;
+  });
+  if (!data.links) throw new Error('Update the Import-Recipe function in Supabase to search a site.');
+  return data.links;
+}
+
+async function helper(body) {
   if (!client || !status.signedIn) throw new Error('Sign in first to import from a link.');
-  const { data, error } = await client.functions.invoke('Import-Recipe', { body: { url } });
+  const { data, error } = await client.functions.invoke('Import-Recipe', { body });
   if (!error) return data;
-  const body = await error.context?.json?.().catch(() => null);
+  const reply = await error.context?.json?.().catch(() => null);
   if (error.context?.status === 404) throw new Error('Link import is not set up in Supabase yet.');
-  throw new Error(body?.error || 'Could not reach the import helper. Check your connection.');
+  throw new Error(reply?.error || 'Could not reach the import helper. Check your connection.');
 }
 
 export async function signOut() {
