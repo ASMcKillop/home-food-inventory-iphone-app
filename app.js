@@ -521,6 +521,31 @@ function render() {
   $('#account').hidden = locked;
 }
 
+const MANUAL = 'docs/Pantry-User-Manual.pdf';
+
+async function shareManual() {
+  try {
+    const blob = await (await fetch(MANUAL)).blob();
+    await navigator.share({ files: [new File([blob], 'Pantry-User-Manual.pdf', { type: 'application/pdf' })] });
+  } catch (e) {
+    if (e.name !== 'AbortError') toast('Could not share the manual. Open it instead.');
+  }
+}
+
+function help() {
+  const dlg = $('#dialog');
+  const tip = (title, text) => h('p', {}, h('strong', {}, title), h('br'), h('small', {}, text));
+  dlg.replaceChildren(h('div', {},
+    h('h2', {}, 'Help'),
+    tip('Add food', 'On Inventory, tap Add, or Scan a barcode.'),
+    tip('Shopping', 'Tick items as you buy them, then tap "Put bought into inventory".'),
+    tip('Meals', 'Plan recipes for the week, then add the missing ingredients to your list.'),
+    h('a', { class: 'filebtn primary', href: MANUAL, target: '_blank', rel: 'noopener' }, 'Open the user manual (PDF)'),
+    navigator.share ? h('button', { class: 'wide', onclick: shareManual }, 'Share or save the manual') : null,
+    h('button', { class: 'wide', onclick: () => dlg.close() }, 'Close')));
+  dlg.showModal();
+}
+
 function account() {
   const dlg = $('#dialog');
   dlg.replaceChildren(h('div', {},
@@ -538,6 +563,7 @@ function account() {
 $('#add').onclick = () => TABS[tab].add();
 $('#scan').onclick = scan;
 $('#account').onclick = account;
+$('#help').onclick = help;
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => { tab = b.dataset.tab; search = $('#search').value = ''; render(); };
 $('#search').oninput = (e) => { search = e.target.value; render(); };
 
