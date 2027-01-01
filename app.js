@@ -72,13 +72,23 @@ const amountFields = (item) => h('div', { class: 'row' },
   field('Amount', input('qty', item.qty, { type: 'number', step: 'any', min: '0', inputmode: 'decimal' })),
   field('Unit', select('unit', L.UNITS.map((u) => [u, u || '—']), item.unit || '')));
 
+const bestBefore = (value) => field('Best before (optional)', input('expires', value, { type: 'date' }));
+
+// Shown when a scan matches something already on the shopping list.
+function boughtForm(item, code) {
+  openForm(`Bought ${item.name}`, [bestBefore(item.expires)], (v) => {
+    store.save('shop', { ...item, done: true, barcode: code, expires: v.expires });
+    toast(`Ticked off ${item.name}`);
+  });
+}
+
 function itemForm(item = {}) {
   const last = store.list('item').find((i) => L.normName(i.name) === L.normName(item.name));
   openForm(item.id ? 'Edit item' : 'Add to inventory', [
     field('Name', input('name', item.name, { required: true, list: 'names' })), nameList(),
     amountFields(item),
     field('Where', select('location', LOCATIONS.map((l) => [l, l]), item.location || last?.location || 'Pantry')),
-    field('Expires (optional)', input('expires', item.expires, { type: 'date' })),
+    bestBefore(item.expires),
   ], (v) => {
     const data = { name: v.name.trim(), qty: num(v.qty), unit: v.unit, location: v.location, expires: v.expires, barcode: item.barcode || '' };
     if (!data.name) return;
@@ -91,9 +101,11 @@ function shopForm(item = {}) {
   openForm(item.id ? 'Edit item' : 'Add to shopping list', [
     field('Name', input('name', item.name, { required: true, list: 'names' })), nameList(),
     amountFields(item),
+    bestBefore(item.expires),
     field('Note', input('note', item.note)),
   ], (v) => {
-    const data = { name: v.name.trim(), qty: num(v.qty), unit: v.unit, note: v.note.trim(), done: item.done || false, barcode: item.barcode || '' };
+    // A date means the item is in your hand, so it counts as bought.
+    const data = { name: v.name.trim(), qty: num(v.qty), unit: v.unit, note: v.note.trim(), expires: v.expires, done: item.done || Boolean(v.expires), barcode: item.barcode || '' };
     if (!data.name) return;
     store.save('shop', item.id ? { id: item.id, ...data } : data);
     rememberProduct(data);
@@ -259,10 +271,7 @@ async function handleCode(code) {
   if (!found.name) toast('New barcode. Type the name once and it will be remembered.');
   if (tab === 'shop') {
     const match = store.list('shop').find((i) => !i.done && (i.barcode === code || (found.name && L.normName(i.name) === L.normName(found.name))));
-    if (match) {
-      store.save('shop', { ...match, done: true, barcode: code });
-      return toast(`Ticked off ${match.name}`);
-    }
+    if (match) return boughtForm(match, code);
     return shopForm({ name: found.name, unit: found.unit, qty: 1, barcode: code });
   }
   itemForm({ name: found.name, unit: found.unit, qty: 1, barcode: code });
@@ -351,7 +360,7 @@ function pantryView() {
   const soon = L.addDays(today, 5);
   const items = store.list('item').filter((i) => i.name.toLowerCase().includes(search.toLowerCase())).sort(byName);
   const line = (i) => {
-    const expiry = i.expires ? (i.expires < today ? `expired ${i.expires}` : `expires ${i.expires}`) : '';
+    const expiry = i.expires ? (i.expires < today ? `past best before ${i.expires}` : `best before ${i.expires}`) : '';
     const li = row(i.name, [L.formatAmount(i.qty, i.unit), expiry].filter(Boolean).join(' · '), () => itemForm(i),
       h('button', {
         class: 'chip', 'aria-label': `Add ${i.name} to shopping list`,
@@ -372,7 +381,7 @@ function pantryView() {
 function shopView() {
   const items = store.list('shop').sort(byName);
   const line = (i) => {
-    const li = row(i.name, [L.formatAmount(i.qty, i.unit), i.note].filter(Boolean).join(' · '), () => shopForm(i));
+    const li = row(i.name, [L.formatAmount(i.qty, i.unit), i.expires && `best before ${i.expires}`, i.note].filter(Boolean).join(' · '), () => shopForm(i));
     li.prepend(h('input', { type: 'checkbox', checked: Boolean(i.done), 'aria-label': `Bought ${i.name}`, onchange: (e) => store.save('shop', { ...i, done: e.target.checked }) }));
     if (i.done) li.className = 'done';
     return li;
@@ -389,12 +398,12 @@ function putAway(done) {
   for (const s of done) {
     const same = inventory.filter((i) => L.normName(i.name) === L.normName(s.name));
     // Top up a matching entry only when the units agree and it has no expiry date of its own.
-    const target = same.find((i) => !i.expires && i.unit === s.unit && i.qty != null && s.qty != null);
+    const target = same.find((i) => !i.expires && !s.expires && i.unit === s.unit && i.qty != null && s.qty != null);
     if (target) {
       target.qty = L.round(target.qty + s.qty);
       store.save('item', target);
     } else {
-      const item = { name: s.name, qty: s.qty, unit: s.unit, location: same[0]?.location || 'Pantry', expires: '', barcode: s.barcode || '' };
+      const item = { name: s.name, qty: s.qty, unit: s.unit, location: same[0]?.location || 'Pantry', expires: s.expires || '', barcode: s.barcode || '' };
       inventory.push({ ...item, id: store.save('item', item) });
     }
     store.remove(s.id);
