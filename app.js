@@ -555,7 +555,7 @@ function account() {
       class: 'wide danger',
       onclick: async () => { try { await store.signOut(); dlg.close(); } catch (e) { toast(e.message); dlg.close(); } },
     }, 'Sign out') : null,
-    h('p', {}, h('small', {}, 'Product names come from Open Food Facts.')),
+    h('p', {}, h('small', {}, 'App version 3. Product names come from Open Food Facts.')),
     h('button', { class: 'wide primary', onclick: () => dlg.close() }, 'Close')));
   dlg.showModal();
 }
