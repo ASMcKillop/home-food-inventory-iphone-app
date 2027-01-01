@@ -4,6 +4,8 @@ Pantry, the app in this repository.
 
 Home inventory, shopping list, recipes and meal plan for two iPhones.
 
+**[User manual (PDF)](docs/Pantry-User-Manual.pdf)**
+
 ## Set up (once)
 
 ### 1. Database (Supabase, free plan)
